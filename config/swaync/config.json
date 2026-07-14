@@ -3,10 +3,18 @@
     "layer": "overlay",
     "control-center-layer": "overlay",
     "css": "~/.config/swaync/style.css",
+    "control-center-width": 400,
+    "notification-window-width": 380,
+    "hide-on-clear": true,
     "notification-visibility": {
-        "low": true,
-        "normal": true,
-        "critical": true
+        "low-noise": {
+            "state": "transient",
+            "urgency": "Low"
+        },
+        "normal-noise": {
+            "state": "transient",
+            "urgency": "Normal"
+        }
     },
     "timeout": {
         "low": 3,

@@ -51,8 +51,12 @@ hl.bind(mod .. " + SHIFT + code:20", hl.dsp.window.resize({ x = 0,    y = -100, 
 hl.bind(mod .. " + SHIFT + code:21", hl.dsp.window.resize({ x = 0,    y = 100,  relative = true }), { desc = "Expand window down" })
 
 -- Switch keyboard layouts (Alt L → us, Alt R → ru)
-hl.bind("ALT_L", hl.dsp.exec_cmd("hyprctl switchxkblayout all 0"))
-hl.bind("ALT_R", hl.dsp.exec_cmd("hyprctl switchxkblayout all 1"))
+-- release + non_consuming: fire on key release and pass press/release through
+-- to the focused window, so apps still see Alt held (Alt+F combos in games etc.)
+-- ALT mod must be in the bind spec: on key release the modifier is still
+-- active in the modmask, so a bare (modmask 0) release bind never matches
+hl.bind("ALT + ALT_L", hl.dsp.exec_cmd("hyprctl switchxkblayout all 0"), { release = true, non_consuming = true })
+hl.bind("ALT + ALT_R", hl.dsp.exec_cmd("hyprctl switchxkblayout all 1"), { release = true, non_consuming = true })
 
 -- Media keys
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("pamixer --increase=5 --unmute"), { repeating = true })

@@ -138,6 +138,9 @@ source "$HOME/.config/alwx_shell/env.sh"
 
 ###### KEY BINDINGS
 bindkey -s '^[f' "tmux-sessionizer\n"
+# Ctrl+Shift+L (mapped to Ctrl+_ in kitty.conf): tmux's vim-tmux-navigator
+# plugin hijacks plain Ctrl+L for pane navigation, so clear-screen needs its own key
+bindkey '^_' clear-screen
 
 # The next line updates PATH for the govm binary.
 export PATH=$PATH:$HOME/.govm/bin

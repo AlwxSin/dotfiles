@@ -1,0 +1,7 @@
+#!/bin/bash
+
+echo "Outer"
+curl -s ifconfig.co/json | jq .
+
+echo "Inner"
+curl ip-api.com

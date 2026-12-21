@@ -22,9 +22,4 @@ vim.keymap.set("n", "<leader>Y", [["+Y]], {desc='yank to system clipboard'})
 
 vim.keymap.set("i", "<C-c>", "<Esc>", {desc='leave insert mode with ctrl+C'})
 
-vim.keymap.set("n", "<C-j>", "<C-W>j", {}, {desc='pane select'})
-vim.keymap.set("n", "<C-k>", "<C-W>k", {}, {desc='pane select'})
-vim.keymap.set("n", "<C-h>", "<C-W>h", {}, {desc='pane select'})
-vim.keymap.set("n", "<C-l>", "<C-W>l", {}, {desc='pane select'})
-
 vim.keymap.set("n", "<leader>mr", "<cmd>CellularAutomaton make_it_rain<CR>", {desc='cell auto rain'})

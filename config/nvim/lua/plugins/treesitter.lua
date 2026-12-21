@@ -16,7 +16,6 @@ return {
         'lua',
         'luadoc',
         'json',
-        'jsonc',
         'sql',
         'python',
         'gitignore',
@@ -68,6 +67,26 @@ return {
           set_jumps = false,
         },
       }
+      do -- select
+        local textobjects = {
+          af = '@function.outer', -- func definition
+          ['if'] = '@function.inner',
+          aF = '@call.outer', -- func call
+          iF = '@call.inner',
+          ac = '@class.outer', -- type/struct/interface
+          ic = '@class.inner',
+          aa = '@parameter.outer', -- argument, incl. comma
+          ia = '@parameter.inner',
+        }
+        for lhs, capture in pairs(textobjects) do
+          vim.keymap.set({ 'x', 'o' }, lhs, function()
+            require('nvim-treesitter-textobjects.select').select_textobject(
+              capture,
+              'textobjects'
+            )
+          end, { desc = 'TS select ' .. capture })
+        end
+      end
       do -- move
         vim.keymap.set({ 'n', 'x', 'o' }, ']]', function()
           require('nvim-treesitter-textobjects.move').goto_next_start(

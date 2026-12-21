@@ -18,5 +18,8 @@ vim.opt.scrolloff = 8
 
 vim.opt.swapfile = false
 
+-- default border for all floating windows (hover, diagnostics, etc.)
+vim.o.winborder = "rounded"
+
 vim.api.nvim_set_hl(0, "SnacksPickerPathHidden", { link = "Text" })
 vim.api.nvim_set_hl(0, "SnacksPickerGitStatusUntracked", { link = "Special" })

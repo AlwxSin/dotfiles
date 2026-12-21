@@ -121,11 +121,34 @@ return {
                 end,
             })
 
+            -- Bridge LSP $/progress into native progress messages (:h progress-message).
+            -- Feeds vim.ui.progress_status() (shown in lualine) and the terminal's
+            -- native progress bar (OSC 9;4).
+            vim.api.nvim_create_autocmd("LspProgress", {
+                ---@param ev {data: {client_id: integer, params: lsp.ProgressParams}}
+                callback = function(ev)
+                    local client = vim.lsp.get_client_by_id(ev.data.client_id)
+                    local value = ev.data.params
+                        .value --[[@as {percentage?: number, title?: string, message?: string, kind: "begin" | "report" | "end"}]]
+                    if not client or type(value) ~= "table" then
+                        return
+                    end
+                    vim.api.nvim_echo({ { value.message or "" } }, false, {
+                        id = ("lsp:%d:%s"):format(client.id, tostring(ev.data.params.token)),
+                        kind = "progress",
+                        source = "lsp",
+                        title = ("%s: %s"):format(client.name, value.title or ""),
+                        percent = value.kind == "end" and 100 or value.percentage,
+                        status = value.kind == "end" and "success" or "running",
+                    })
+                end,
+            })
+
             -- Diagnostic Config
             -- See :help vim.diagnostic.Opts
             vim.diagnostic.config({
                 severity_sort = true,
-                float = { border = "rounded", source = "if_many" },
+                float = { source = "if_many" },
                 underline = { severity = vim.diagnostic.severity.ERROR },
                 signs = vim.g.have_nerd_font and {
                     text = {
@@ -155,7 +178,6 @@ return {
                 vim.diagnostic.open_float(nil, {
                     focusable = false,
                     scope = "cursor",
-                    border = "rounded",
                     wrap = true,
                     close_events = { "CursorMoved", "BufHidden", "InsertCharPre" },
                 })

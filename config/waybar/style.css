@@ -9,8 +9,8 @@
 }
 
 window#waybar {
-    background: transparent;
-    background-color: @crust;
+    /* alpha < 1: otherwise GTK3 marks the whole rect as opaque and the compositor skips the wallpaper under rounded corners */
+    background-color: alpha(@crust, 0.99);
     color: @overlay0;
     transition-property: background-color;
     transition-duration: 0.1s;
@@ -81,6 +81,7 @@ button:hover {
 #pulseaudio,
 #clock,
 #battery,
+#custom-battery,
 #cpu,
 #memory,
 #disk,
@@ -94,6 +95,8 @@ button:hover {
 #custom-ocvpn,
 #custom-notification,
 #custom-hypridle,
+#custom-power-profile,
+#upower,
 #scratchpad {
   margin-top: 2px;
   margin-bottom: 2px;
@@ -132,7 +135,8 @@ button:hover {
     color: @red;
 }
 
-#battery {
+#battery,
+#custom-battery {
     color: @green;
     border-bottom: 2px solid @green;
 }
@@ -161,6 +165,26 @@ button:hover {
 #custom-hypridle.snoozed {
     color: @yellow;
     border-bottom: 2px solid @yellow;
+}
+
+#custom-power-profile.low-power {
+    color: @teal;
+    border-bottom: 2px solid @teal;
+}
+
+#custom-power-profile.balanced {
+    color: @overlay0;
+    border-bottom: 2px solid @overlay0;
+}
+
+#custom-power-profile.performance {
+    color: @peach;
+    border-bottom: 2px solid @peach;
+}
+
+#custom-power-profile.stuck {
+    color: @red;
+    border-bottom: 2px solid @red;
 }
 
 #custom-notification {

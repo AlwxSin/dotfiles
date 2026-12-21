@@ -1,0 +1,45 @@
+#!/bin/bash
+# Battery charge limit for a laptop living on the dock.
+# Thresholds reset to 0/100 on boot, so enable persists them via a udev rule.
+# Write order matters: the EC rejects start >= end.
+
+set -e
+
+bat=/sys/class/power_supply/BAT0
+rule=/etc/udev/rules.d/90-battery-threshold.rules
+end=${2:-80}
+hysteresis=5
+
+if ! [[ $end =~ ^[0-9]+$ ]] || ((end < 20 || end > 100)); then
+  echo "percentage must be an integer in 20..100, got: $end" >&2
+  exit 1
+fi
+start=$((end - hysteresis))
+
+status() {
+  echo "threshold: $(<"$bat/charge_control_start_threshold")-$(<"$bat/charge_control_end_threshold")%, now: $(<"$bat/capacity")% $(<"$bat/status")"
+}
+
+case "$1" in
+enable)
+  echo "ACTION==\"add\", SUBSYSTEM==\"power_supply\", KERNEL==\"BAT0\", ATTR{charge_control_start_threshold}=\"$start\", ATTR{charge_control_end_threshold}=\"$end\"" |
+    sudo tee "$rule" >/dev/null
+  sudo udevadm control --reload
+  # Reset first so the rule's start-then-end order works whether the limit goes up or down.
+  echo 0 | sudo tee "$bat/charge_control_start_threshold" >/dev/null
+  echo 100 | sudo tee "$bat/charge_control_end_threshold" >/dev/null
+  sudo udevadm trigger --action=add --settle "$bat"
+  ;;
+disable)
+  sudo rm -f "$rule"
+  echo 100 | sudo tee "$bat/charge_control_end_threshold" >/dev/null
+  echo 0 | sudo tee "$bat/charge_control_start_threshold" >/dev/null
+  ;;
+*)
+  echo "usage: dock-mode enable [percentage, default 80] | disable" >&2
+  status
+  exit 1
+  ;;
+esac
+
+status

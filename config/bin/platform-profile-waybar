@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Waybar module for the ACPI platform profile.
+#   --status  JSON for waybar (default)
+#   --cycle   low-power -> balanced -> performance -> low-power
+
+PROFILE_FILE="/sys/firmware/acpi/platform_profile"
+# Firmware-applied long-term power limit; 6W means the DYTC "stuck PL1" bug.
+PL1_FILE="/sys/class/powercap/intel-rapl-mmio:0/constraint_0_power_limit_uw"
+STUCK_PL1_UW=6000000
+WAYBAR_SIGNAL=10
+
+do_status() {
+    local profile pl1 pl1_w icon
+    profile=$(cat "$PROFILE_FILE" 2>/dev/null || echo unknown)
+    pl1=$(cat "$PL1_FILE" 2>/dev/null || echo 0)
+    pl1_w=$(( pl1 / 1000000 ))
+
+    case "$profile" in
+        low-power)   icon="󰌪" ;;
+        balanced)    icon="󰾅" ;;
+        performance) icon="󰓅" ;;
+        *)           icon="?" ;;
+    esac
+
+    if (( pl1 > 0 && pl1 <= STUCK_PL1_UW )); then
+        printf '{"text": "%s", "tooltip": "Profile: %s\\nPL1: %sW (stuck, click to cycle)", "class": "stuck"}\n' \
+            "$icon" "$profile" "$pl1_w"
+    else
+        printf '{"text": "%s", "tooltip": "Profile: %s\\nPL1: %sW", "class": "%s"}\n' \
+            "$icon" "$profile" "$pl1_w" "$profile"
+    fi
+}
+
+do_cycle() {
+    local next
+    case "$(cat "$PROFILE_FILE")" in
+        low-power) next=balanced ;;
+        balanced)  next=performance ;;
+        *)         next=low-power ;;
+    esac
+    if ! echo "$next" > "$PROFILE_FILE"; then
+        notify-send -u critical "Platform profile" "No write access to $PROFILE_FILE (udev rule not applied?)"
+    fi
+    pkill -RTMIN+"$WAYBAR_SIGNAL" waybar
+}
+
+case "${1:-}" in
+    --cycle) do_cycle ;;
+    *)       do_status ;;
+esac

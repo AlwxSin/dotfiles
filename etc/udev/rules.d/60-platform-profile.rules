@@ -1,0 +1,8 @@
+# Platform profile follows the power source: AC -> performance, battery -> balanced.
+# On this ThinkPad 'balanced' can drop the MMIO PL1 to 6W under sustained load; 'performance' holds 25W.
+SUBSYSTEM=="power_supply", KERNEL=="AC", ACTION=="add|change", ATTR{online}=="1", RUN+="/bin/sh -c 'echo performance > /sys/firmware/acpi/platform_profile'"
+SUBSYSTEM=="power_supply", KERNEL=="AC", ACTION=="add|change", ATTR{online}=="0", RUN+="/bin/sh -c 'echo balanced > /sys/firmware/acpi/platform_profile'"
+
+# Let wheel switch the profile without sudo (waybar toggle).
+# Also re-apply the AC-based profile here: at boot the AC event may fire before the profile driver is up.
+SUBSYSTEM=="platform-profile", ACTION=="add", RUN+="/bin/sh -c 'chgrp wheel /sys/firmware/acpi/platform_profile && chmod g+w /sys/firmware/acpi/platform_profile; if grep -q 1 /sys/class/power_supply/AC/online; then echo performance; else echo balanced; fi > /sys/firmware/acpi/platform_profile'"

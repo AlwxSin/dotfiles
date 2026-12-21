@@ -1,0 +1,98 @@
+#!/bin/bash
+# Waybar custom module: laptop battery on the bar; power draw, time left,
+# dock-mode thresholds and peripheral batteries (via UPower) in the tooltip.
+
+bat=/sys/class/power_supply/BAT0
+
+read_or() { [[ -r $1 ]] && cat "$1" || echo "$2"; }
+
+capacity=$(read_or "$bat/capacity" 0)
+status=$(read_or "$bat/status" Unknown)
+power_uw=$(read_or "$bat/power_now" 0)
+energy_now=$(read_or "$bat/energy_now" 0)
+energy_full=$(read_or "$bat/energy_full" 0)
+start=$(read_or "$bat/charge_control_start_threshold" 0)
+end=$(read_or "$bat/charge_control_end_threshold" 100)
+
+icons=($'' $'' $'' $'' $'')
+plug=$''
+full=$''
+
+class=$(tr 'A-Z ' 'a-z-' <<<"$status")
+case "$status" in
+Charging | "Not charging")
+  text="<span foreground='#B1E3AD'>$plug </span>$capacity%"
+  ;;
+Full)
+  text="<span foreground='#B1E3AD'>$full </span>$capacity%"
+  ;;
+*)
+  icon=${icons[$((capacity * 5 / 101))]}
+  color='#a6e3a1'
+  if ((capacity <= 15)); then
+    color='#E38C8F' class=critical
+  elif ((capacity <= 30)); then
+    color='#B1E3AD' class=warning
+  fi
+  text="<span foreground='$color'>$icon </span> $capacity%"
+  ;;
+esac
+
+# Time estimate; charging target is the end threshold, not 100%.
+fmt_hours() { awk -v h="$1" 'BEGIN { m = int(h * 60 + 0.5); printf "%dh %02dm", m / 60, m % 60 }'; }
+line="$status"
+if ((power_uw > 0)); then
+  watts=$(awk -v p="$power_uw" 'BEGIN { printf "%.1f", p / 1e6 }')
+  case "$status" in
+  Discharging)
+    line="$status  ${watts} W  ~$(fmt_hours "$(awk -v e="$energy_now" -v p="$power_uw" 'BEGIN { print e / p }')") left"
+    ;;
+  Charging)
+    hours=$(awk -v e="$energy_now" -v f="$energy_full" -v t="$end" -v p="$power_uw" \
+      'BEGIN { r = (f * t / 100 - e) / p; print (r > 0 ? r : 0) }')
+    line="$status  ${watts} W  ~$(fmt_hours "$hours") to $end%"
+    ;;
+  *) line="$status  ${watts} W" ;;
+  esac
+fi
+
+if ((end < 100)); then
+  dock="Dock mode: on ($start–$end%)"
+else
+  dock="Dock mode: off"
+fi
+
+# Peripherals: every UPower device that is not a system power supply.
+devices=$(upower --dump | awk '
+  function flush() {
+    if (model != "" && pct != "" && !ps) printf "%s\t%s\n", model, pct
+    model = ""; pct = ""; ps = 0
+  }
+  /^Device:/ { flush() }
+  /^ *model:/ { sub(/^ *model: */, ""); sub(/^Apple Inc\. /, ""); model = $0 }
+  /^ *power supply: *yes/ { ps = 1 }
+  /^ *percentage:/ { pct = $2 }
+  END { flush() }
+')
+
+# Red alert on the bar when any peripheral is at or below the threshold.
+low_threshold=20
+if [[ -n $devices ]] && cut -f2 <<<"$devices" | tr -d '%' |
+  awk -v t="$low_threshold" '$1 + 0 <= t { found = 1 } END { exit !found }'; then
+  text+=" <span foreground='#E38C8F'>"$''"</span>"
+fi
+
+tooltip="$line"$'\n'"$dock"
+if [[ -n $devices ]]; then
+  width=$(cut -f1 <<<"$devices" | awk '{ if (length > w) w = length } END { print w }')
+  tooltip+=$'\n'
+  while IFS=$'\t' read -r name pct; do
+    tooltip+=$'\n'$(printf "%-${width}s  %s" "$name" "$pct")
+  done <<<"$devices"
+fi
+
+# Device names go through Pango markup in the tooltip.
+tooltip=$(sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<<"$tooltip")
+
+jq -cn --arg text "$text" --arg tooltip "$tooltip" --arg class "$class" \
+  '{text: $text, tooltip: $tooltip, class: $class}'

@@ -2,7 +2,7 @@
   "position": "top",
   "modules-left": ["custom/spacer", "hyprland/workspaces"],
   "modules-center": ["hyprland/window"],
-  "modules-right": ["custom/hypridle", "tray", "network", "pulseaudio", "bluetooth", "battery", "clock", "custom/notification", "custom/spacer"],
+  "modules-right": ["custom/hypridle", "tray", "network", "pulseaudio", "bluetooth", "custom/power-profile", "custom/battery", "clock", "custom/notification", "custom/spacer"],
   "hyprland/workspaces": {
     "format": "{name}",
     "format-icons": {
@@ -34,24 +34,34 @@
         "on-scroll-down": "shift_down"
     },
   },
-  "battery": {
+  "custom/battery": {
+    "exec": "$HOME/.config/bin/battery-waybar",
     "on-click": "$TERMINAL -e btop",
-    "states": {
-      "warning": 30,
-      "critical": 15
-    },
-    "format": "<span foreground='#a6e3a1'>{icon} </span> {capacity}%",
-    "format-warning": "<span foreground='#B1E3AD'>{icon} </span> {capacity}%",
-    "format-critical": "<span foreground='#E38C8F'>{icon} </span> {capacity}%",
-    "format-charging": "<span foreground='#B1E3AD'> </span>{capacity}%",
-    "format-plugged": "<span foreground='#B1E3AD'> </span>{capacity}%",
-    "format-alt": "<span foreground='#B1E3AD'>{icon} </span> {time}",
-    "format-full": "<span foreground='#B1E3AD'> </span>{capacity}%",
-    "format-icons": ["", "", "", "", ""],
-    "tooltip-format-discharging": "{power:>1.0f}W↓  {capacity}%  {time}",
-    "tooltip-format-charging": "{power:>1.0f}W↑  {capacity}%  {time}",
-    "tooltip-format": "{time}"
+    "return-type": "json",
+    "interval": 30
   },
+  // Replaced by custom/battery; kept for rollback.
+  // "upower": {
+  //   "format": "{percentage}",
+  //   "tooltip-format": "{percentage}",
+  // },
+  // "battery": {
+  //   "on-click": "$TERMINAL -e btop",
+  //   "states": {
+  //     "warning": 30,
+  //     "critical": 15
+  //   },
+  //   "format": "<span foreground='#a6e3a1'>{icon} </span> {capacity}%",
+  //   "format-warning": "<span foreground='#B1E3AD'>{icon} </span> {capacity}%",
+  //   "format-critical": "<span foreground='#E38C8F'>{icon} </span> {capacity}%",
+  //   "format-charging": "<span foreground='#B1E3AD'> </span>{capacity}%",
+  //   "format-plugged": "<span foreground='#B1E3AD'> </span>{capacity}%",
+  //   "format-full": "<span foreground='#B1E3AD'> </span>{capacity}%",
+  //   "format-icons": ["", "", "", "", ""],
+  //   "tooltip-format-discharging": "{power:>1.0f}W↓  {capacity}%  {time}",
+  //   "tooltip-format-charging": "{power:>1.0f}W↑  {capacity}%  {time}",
+  //   "tooltip-format": "{time}"
+  // },
   "network": {
     "format-wifi": "<span foreground='#f5e0dc'> </span>",
     "format-ethernet": "<span foreground='#f5e0dc'>󰤭 </span>",
@@ -112,6 +122,13 @@
     "return-type": "json",
     "interval": 10,
     "signal": 8
+  },
+  "custom/power-profile": {
+    "exec": "$HOME/.config/bin/platform-profile-waybar --status",
+    "on-click": "$HOME/.config/bin/platform-profile-waybar --cycle",
+    "return-type": "json",
+    "interval": 5,
+    "signal": 10
   },
   "custom/spacer": {
       "format": " ",

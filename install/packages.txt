@@ -97,6 +97,7 @@ syncthing
 
 # system
 asdcontrol
+zram-generator
 avahi
 cups
 cups-browsed

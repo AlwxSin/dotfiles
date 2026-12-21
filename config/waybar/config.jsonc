@@ -2,6 +2,7 @@
   "position": "top",
   "modules-left": ["custom/spacer", "hyprland/workspaces"],
   "modules-center": ["hyprland/window"],
+  // "modules-right": ["custom/airpods", "custom/hypridle", "tray", "network", "pulseaudio", "bluetooth", "custom/power-profile", "custom/battery", "clock", "custom/notification", "custom/spacer"],
   "modules-right": ["custom/hypridle", "tray", "network", "pulseaudio", "bluetooth", "custom/power-profile", "custom/battery", "clock", "custom/notification", "custom/spacer"],
   "hyprland/workspaces": {
     "format": "{name}",
@@ -122,6 +123,13 @@
     "return-type": "json",
     "interval": 10,
     "signal": 8
+  },
+  "custom/airpods": {
+    "exec": "$HOME/.config/bin/airpods waybar",
+    "on-click": "$HOME/.config/bin/airpods toggle",
+    "return-type": "json",
+    "interval": 5,
+    "signal": 9
   },
   "custom/power-profile": {
     "exec": "$HOME/.config/bin/platform-profile-waybar --status",

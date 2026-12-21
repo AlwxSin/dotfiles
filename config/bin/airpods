@@ -1,0 +1,57 @@
+#!/bin/bash
+# Manual A2DP/HFP switch for AirPods. Autoswitch is disabled
+# (wpctl settings --save bluetooth.autoswitch-to-headset-profile false):
+# WP 0.5.17 + Linux 7.2 kills the HFP mic on repeated profile switches.
+# https://gitlab.freedesktop.org/pipewire/wireplumber/-/work_items/1013
+# Undo once fixed: wpctl settings --delete bluetooth.autoswitch-to-headset-profile
+
+set -e
+
+mac=20:F4:D4:95:2B:F9
+card=bluez_card.${mac//:/_}
+a2dp_sink_uuid=0000110b-0000-1000-8000-00805f9b34fb
+waybar_signal=9
+
+active_profile() {
+  pactl -f json list cards | jq -r --arg c "$card" '.[] | select(.name == $c) | .active_profile'
+}
+
+has_profile() {
+  pactl -f json list cards | jq -e --arg c "$card" --arg p "$1" '.[] | select(.name == $c) | .profiles | has($p)' >/dev/null
+}
+
+case "$1" in
+call) profile=headset-head-unit ;;
+music) profile=a2dp-sink ;;
+toggle)
+  [[ $(active_profile) == headset-head-unit* ]] && profile=a2dp-sink || profile=headset-head-unit
+  ;;
+waybar)
+  # empty output hides the module when AirPods are not connected
+  case "$(active_profile)" in
+  a2dp-sink*) mode=music icon="󱡏 󰎈" ;;
+  headset-head-unit*) mode=call icon="󱡏 󰋎" ;;
+  *) exit 0 ;;
+  esac
+  printf '{"text": "%s", "tooltip": "AirPods: %s", "class": "%s"}\n' "$icon" "$mode" "$mode"
+  exit 0
+  ;;
+*)
+  echo "usage: airpods call|music|toggle|waybar" >&2
+  pactl list cards | awk -v c="$card" '$2 == c {f=1} f && /Active Profile/ {print; exit}'
+  exit 1
+  ;;
+esac
+
+# A2DP can drop after a transport failure, leaving only HFP on the card.
+# Reconnect via the Audio Sink UUID (not 110d, which bluez rejects).
+if [[ $profile == a2dp-sink ]] && ! has_profile a2dp-sink; then
+  bluetoothctl connect "$mac" "$a2dp_sink_uuid" >/dev/null
+  for _ in {1..20}; do
+    has_profile a2dp-sink && break
+    sleep 0.25
+  done
+fi
+
+pactl set-card-profile "$card" "$profile"
+pkill -RTMIN+"$waybar_signal" waybar || true

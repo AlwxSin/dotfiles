@@ -1,0 +1,4 @@
+# Remap AirPods 3 media button (KEY_PLAYCD → KEY_PLAYPAUSE)
+evdev:name:Alwx AirPods 3:v*
+ KEYBOARD_KEY_c8=playpause
+

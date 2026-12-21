@@ -95,6 +95,7 @@ button:hover {
 #custom-ocvpn,
 #custom-notification,
 #custom-hypridle,
+#custom-airpods,
 #custom-power-profile,
 #upower,
 #scratchpad {
@@ -165,6 +166,16 @@ button:hover {
 #custom-hypridle.snoozed {
     color: @yellow;
     border-bottom: 2px solid @yellow;
+}
+
+#custom-airpods.music {
+    color: @lavender;
+    border-bottom: 2px solid @lavender;
+}
+
+#custom-airpods.call {
+    color: @red;
+    border-bottom: 2px solid @red;
 }
 
 #custom-power-profile.low-power {

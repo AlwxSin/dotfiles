@@ -1,19 +1,24 @@
 alias cat='bat'
 alias caat='/usr/bin/cat'
 
-alias ls='exa --icons'
-alias la='exa -lah --icons'
+# --icons takes an optional value since eza 0.18 — bare `--icons` swallows the
+# next arg as its WHEN value, so `ls dir` dies. Always pin it with `=`.
+alias ls='eza --icons=auto'
+alias la='eza -lah --icons=auto'
 # Tree view
-alias tree='eza --tree --icons'
+alias tree='eza --tree --icons=auto'
 
-alias grep='rg --color=auto -i'
+# Real grep, not rg: rg redefines -r as --replace and -E as --encoding, and
+# silently skips .gitignore'd + dotfiles. Use `rg` by name for recursive search.
+# No -r here: with -r and no file operand grep reads cwd instead of stdin, which
+# silently breaks every `... | grep`.
+alias grep='grep --color=auto'
 alias diff='diff --color=auto'
 alias df='df -h'
 
 alias g='git'
 alias h='hstr'
 
-alias ld='lazydocker'
 alias lg='lazygit'
 
 alias k8s='kubectl'

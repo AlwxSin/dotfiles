@@ -125,8 +125,9 @@ werf() {
 
 docker() {
   unfunction docker
-  zcomet load ohmyzsh plugins/docker
-  docker "$@"
+  # guard: snapshotted shells (Claude Code) carry funcs but not the ZCOMET assoc array
+  typeset -p ZCOMET &>/dev/null && zcomet load ohmyzsh plugins/docker
+  command docker "$@"
 }
 
 # MY ENVS
@@ -148,8 +149,19 @@ export PATH=$PATH:$HOME/.govm/bin
 # The next lines are added by govm
 export GOROOT=/home/alwx/.govm/go
 export GOPATH=$HOME/go
-export PATH=$PATH:$GOROOT/bin
+# govm go must win over transient /usr/bin/go (pacman installs go as a
+# makedep and removes it after — otherwise which go depends on the weather)
+export PATH=$GOROOT/bin:$PATH
 # End of govm path
 
 [[ "$PATH" == *"$HOME/bin:"* ]] || export PATH="$HOME/bin:$PATH"
 
+
+! { which flint | grep -qsE "^/home/alwx/.trdl/"; } && [[ -x "$HOME/bin/trdl" ]] && source $("$HOME/bin/trdl" use flint "2")
+
+# >>> Codex installer >>>
+export PATH="/home/alwx/.local/bin:$PATH"
+# <<< Codex installer <<<
+
+# kimi-code
+export PATH="/home/alwx/.kimi-code/bin:$PATH"

@@ -17,3 +17,5 @@ CLAUDE.md
 AGENTS.md
 .claude/
 .claude-handoff/
+
+**/.claude/settings.local.json

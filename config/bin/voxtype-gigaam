@@ -1,0 +1,36 @@
+#!/usr/bin/python -I
+"""Bridge Voxtype's whisper-cli interface to local GigaAM v4 inference."""
+
+import argparse
+import json
+import sys
+import wave
+from array import array
+from pathlib import Path
+
+# pip install --target ~/.local/share/voxtype/gigaam-lib transcribe-cpp==0.6.0
+sys.path.insert(0, str(Path.home() / ".local/share/voxtype/gigaam-lib"))
+import transcribe_cpp
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--model", required=True)
+parser.add_argument("--file", required=True)
+parser.add_argument("--output-file", required=True)
+parser.add_argument("--output-json", action="store_true", required=True)
+parser.add_argument("--no-prints", action="store_true")
+parser.add_argument("--threads", type=int, default=4)
+parser.add_argument("--language", choices=["auto", "ru"])
+args = parser.parse_args()
+
+with wave.open(args.file, "rb") as audio:
+    if audio.getparams()[:3] != (1, 2, 16000):
+        parser.error("Expected mono 16-bit PCM at 16 kHz")
+    samples = array("h", audio.readframes(audio.getnframes()))
+    pcm = array("f", (sample / 32768 for sample in samples))
+
+with transcribe_cpp.Model(args.model, backend="cpu") as model:
+    with model.session(n_threads=args.threads) as session:
+        text = session.run(pcm).text.strip()
+
+with open(args.output_file + ".json", "x", encoding="utf-8") as output:
+    json.dump({"transcription": [{"text": text}]}, output, ensure_ascii=False)

@@ -3,7 +3,7 @@ hl.config({
         kb_layout         = "us,ru",
         kb_variant        = "",
         kb_model          = "",
-        kb_options        = "",
+        kb_options        = "caps:none", -- physical key 66 controls dictation
         kb_rules          = "",
 
         follow_mouse      = 1,
@@ -23,7 +23,7 @@ hl.config({
 hl.device({
     name      = "mx-keys-keyboard",
     kb_layout = "us,ru",
-    -- kb_options = "grp:lalt_toggle",
+    kb_options = "caps:none",
 })
 
 hl.device({

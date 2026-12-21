@@ -89,3 +89,12 @@ hl.bind(mod .. " + CTRL + O", hl.dsp.exec_cmd(ocr_cmd))
 
 -- Voxtype: toggle push-to-talk dictation
 hl.bind(mod .. " + CTRL + X", hl.dsp.exec_cmd("voxtype record toggle"))
+local dictate = "python -B ~/.config/bin/giga-dictate/trigger.py"
+hl.bind(mod .. " + CTRL + SHIFT + X", hl.dsp.exec_cmd(dictate))
+-- code:66 = Caps Lock. Hold to dictate, release to stop.
+-- Only consume full matches. While Caps Lock is held, virtual keystrokes
+-- partially match both binds. Keep release armed across those keystrokes.
+hl.bind("code:66", hl.dsp.exec_cmd(dictate .. " --hold"), { auto_consuming = true })
+hl.bind("code:66", hl.dsp.exec_cmd(dictate .. " --release"), {
+    release = true, ignore_mods = true, transparent = true, auto_consuming = true,
+})

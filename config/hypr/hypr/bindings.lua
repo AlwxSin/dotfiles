@@ -11,7 +11,9 @@ hl.bind(mod .. " + space", hl.dsp.exec_cmd(vars.menu))
 hl.bind(mod .. " + P",     hl.dsp.window.pseudo()) -- dwindle pseudotile
 hl.bind(mod .. " + D",     hl.dsp.layout("togglesplit"))
 
-hl.bind(mod .. " + SHIFT + CTRL + L", hl.dsp.exec_cmd("hyprctl switchxkblayout all 0 && hyprlock"))
+local lock = "~/.config/hypr/hyprlock/lock.sh"
+hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd(lock), { locked = true, bypass_inhibitor = true })
+hl.bind(mod .. " + SHIFT + CTRL + L", hl.dsp.exec_cmd(lock))
 hl.bind(mod .. " + SHIFT + R",        hl.dsp.exec_cmd("hyprctl reload"))
 
 -- Move focus with mainMod + hjkl

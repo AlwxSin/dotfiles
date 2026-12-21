@@ -53,12 +53,46 @@ hl.bind(mod .. " + SHIFT + code:20", hl.dsp.window.resize({ x = 0,    y = -100, 
 hl.bind(mod .. " + SHIFT + code:21", hl.dsp.window.resize({ x = 0,    y = 100,  relative = true }), { desc = "Expand window down" })
 
 -- Switch keyboard layouts (Alt L → us, Alt R → ru)
--- release + non_consuming: fire on key release and pass press/release through
--- to the focused window, so apps still see Alt held (Alt+F combos in games etc.)
--- ALT mod must be in the bind spec: on key release the modifier is still
--- active in the modmask, so a bare (modmask 0) release bind never matches
-hl.bind("ALT + ALT_L", hl.dsp.exec_cmd("hyprctl switchxkblayout all 0"), { release = true, non_consuming = true })
-hl.bind("ALT + ALT_R", hl.dsp.exec_cmd("hyprctl switchxkblayout all 1"), { release = true, non_consuming = true })
+-- Bare consuming binds — the original form that never upset Electron (Loop).
+-- Don't rewrite this as key-event tap-detection: unconsumed Alt makes
+-- Electron move focus from the input to the menu bar (tried on 0.56).
+-- For windows in alt_passthrough the binds are disabled entirely,
+-- so the app gets Alt natively (factorio alt-mode etc.)
+-- 0.57+: a bind doesn't match while a non-modifier key is still held, so
+-- fast-typing rollover misses the switch. release = true doesn't help: the
+-- same check runs on release.
+local layout_binds = {
+    hl.bind("ALT_L", hl.dsp.exec_cmd("hyprctl switchxkblayout all 0")),
+    hl.bind("ALT_R", hl.dsp.exec_cmd("hyprctl switchxkblayout all 1")),
+}
+
+local alt_passthrough = { ["com.factorio.Factorio"] = true }
+
+local function update_alt_binds()
+    local win = hl.get_active_window()
+    local pass = win ~= nil and alt_passthrough[win.class] == true
+    for _, b in ipairs(layout_binds) do b:set_enabled(not pass) end
+end
+
+hl.on("window.active", update_alt_binds)
+update_alt_binds() -- config may reload while a passthrough window is focused
+
+-- Some apps close the window on Ctrl+W; remap it to delete-word there.
+-- Enabled only while such a window is focused, so other apps keep native Ctrl+W.
+local ctrl_w = hl.bind("CTRL + W", hl.dsp.send_shortcut({ mods = "CTRL", key = "BackSpace" }))
+
+local ctrl_w_remap = {
+    ["Loop"]                 = true,
+    ["org.telegram.desktop"] = true,
+}
+
+local function update_ctrl_w_bind()
+    local win = hl.get_active_window()
+    ctrl_w:set_enabled(win ~= nil and ctrl_w_remap[win.class] == true)
+end
+
+hl.on("window.active", update_ctrl_w_bind)
+update_ctrl_w_bind()
 
 -- Media keys
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("pamixer --increase=5 --unmute"), { repeating = true })
@@ -80,13 +114,13 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"),   { locked = tru
 -- CTRL+S       → region        → clipboard
 -- SHIFT+S      → active window → satty → clipboard
 -- CTRL+SHIFT+S → region        → satty → clipboard
-hl.bind(mod .. " + S",                hl.dsp.exec_cmd("grimblast --notify --freeze copy active"))
-hl.bind(mod .. " + CTRL + S",         hl.dsp.exec_cmd("grimblast --notify --freeze copy area"))
-hl.bind(mod .. " + SHIFT + S",        hl.dsp.exec_cmd("sh -c 'grimblast --freeze save active - | satty --filename - --early-exit --copy-command wl-copy'"))
-hl.bind(mod .. " + CTRL + SHIFT + S", hl.dsp.exec_cmd("sh -c 'grimblast --freeze save area - | satty --filename - --early-exit --copy-command wl-copy'"))
+hl.bind(mod .. " + S",                hl.dsp.exec_cmd("grimblast --notify --freeze --scale 2 copy active"))
+hl.bind(mod .. " + CTRL + S",         hl.dsp.exec_cmd("grimblast --notify --freeze --scale 2 copy area"))
+hl.bind(mod .. " + SHIFT + S",        hl.dsp.exec_cmd("sh -c 'grimblast --freeze --scale 2 save active - | satty --filename - --early-exit --copy-command wl-copy'"))
+hl.bind(mod .. " + CTRL + SHIFT + S", hl.dsp.exec_cmd("sh -c 'grimblast --freeze --scale 2 save area - | satty --filename - --early-exit --copy-command wl-copy'"))
 
 -- OCR: extract text from screen region → clipboard
-local ocr_cmd = [[sh -c 'grimblast --freeze save area - | tesseract stdin stdout --oem 1 --psm 6 -l eng+rus --dpi 300 2>/dev/null | tr -d "\f" | wl-copy && notify-send "OCR" "Copied to clipboard"']]
+local ocr_cmd = [[sh -c 'grimblast --freeze --scale 2 save area - | tesseract stdin stdout --oem 1 --psm 6 -l eng+rus --dpi 300 2>/dev/null | tr -d "\f" | wl-copy && notify-send "OCR" "Copied to clipboard"']]
 hl.bind(mod .. " + CTRL + O", hl.dsp.exec_cmd(ocr_cmd))
 
 -- Voxtype: toggle push-to-talk dictation

@@ -98,6 +98,8 @@ syncthing
 # system
 asdcontrol
 zram-generator
+v4l2loopback-dkms
+xpadneo-dkms
 avahi
 cups
 cups-browsed

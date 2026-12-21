@@ -1,5 +1,14 @@
 function grnr() {
-    git fetch origin --prune && git branch -vv | grep 'origin/.*: gone]' | awk '{print $1}' | xargs git branch -D
+    git fetch origin --prune || return
+    git for-each-ref --format='%(refname:short) %(upstream:track) %(worktreepath)' refs/heads \
+        | awk '$2 == "[gone]" {print $1, $3}' \
+        | while read -r branch wt; do
+            # without --force: dirty/locked worktrees and the main one are refused and kept
+            if [ -n "$wt" ]; then
+                git worktree remove "$wt" || continue
+            fi
+            git branch -D "$branch"
+        done
 }
 
 function claude() {

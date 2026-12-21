@@ -34,3 +34,5 @@
 
 [includeIf "gitdir:~/Projects/f/"]
 	path = ~/Projects/f/.gitconfig
+[url "ssh://git@fox.flant.com/"]
+	insteadOf = https://flant.internal/

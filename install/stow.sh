@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
 
-stow -t ~ home
-stow -t ~/.config config
+set -euo pipefail
+
+flags=()
+if [[ "${1:-}" == "--dry-run" ]]; then
+  flags=(--simulate --verbose)
+fi
+
+stow "${flags[@]}" -t "$HOME" home
+stow "${flags[@]}" -t "$HOME/.config" config

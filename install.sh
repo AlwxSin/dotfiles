@@ -14,5 +14,8 @@ echo ""
 "$PWD/install/stow.sh" $([[ "$DRY_RUN" == true ]] && echo "--dry-run")
 
 echo ""
+"$PWD/install/etc.sh" $([[ "$DRY_RUN" == true ]] && echo "--dry-run")
+
+echo ""
 echo " All done."
 

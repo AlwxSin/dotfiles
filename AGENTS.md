@@ -22,8 +22,8 @@ Run commands from the repository root. There is no separate build step.
 - `stow -nv -t "$HOME" home` previews home directory links.
 - `stow -nv -t "$HOME/.config" config` previews application links.
 
-**Avoid `./install.sh --dry-run` for previews.** The current `install/stow.sh`
-ignores that flag and can change live symlinks. Run `./install.sh` only for
+Use `./install.sh --dry-run` to preview all three installation steps,
+including both Stow targets. Run `./install.sh` only for
 an intentional installation. It installs packages, links dotfiles, copies
 system configuration with sudo, and reloads system settings.
 

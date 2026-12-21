@@ -1,0 +1,11 @@
+#!/bin/sh
+# tmux-resurrect restore command for panes that were running Claude Code.
+# Resolve OUR pane explicitly -- a bare `tmux display -p` reports the client's
+# active pane, which races during restore and resumes sessions into wrong panes.
+key=$(tmux list-panes -a -F '#{pane_id} #{session_name}:#{window_index}.#{pane_index}' 2>/dev/null |
+	awk -v p="$TMUX_PANE" '$1 == p { print $2; exit }')
+id=$(awk -F'\t' -v k="$key" '$1 == k { v = $2 } END { if (v) print v }' "$HOME/.claude/tmux-panes.tsv" 2>/dev/null)
+# Unmapped pane: plain `claude`. Not `-c`, which would grab whichever session in
+# this directory was most recent -- wrong when several run in the same dir.
+[ -n "$id" ] && exec claude --resume "$id"
+exec claude

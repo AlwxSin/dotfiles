@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Switch to a live Codex pane on the current tmux server.
+list_sessions() {
+    python3 "$(dirname "$(realpath "$0")")/codex-sessionizer-list.py"
+}
+
+if [[ ${1:-} == --list ]]; then
+    list_sessions
+    exit
+fi
+
+rows=$(list_sessions)
+if [[ -z $rows ]]; then
+    if [[ -n ${TMUX:-} ]]; then
+        tmux display-message 'Нет открытых панелей Codex'
+    else
+        echo 'Нет открытых панелей Codex'
+    fi
+    exit 0
+fi
+
+selected=$(fzf --ansi --delimiter='\t' --with-nth=2.. \
+    --preview 'tmux capture-pane -ep -t {1}' --preview-window=right:60%,follow \
+    --header='enter: jump · ctrl-x: kill pane' --header-first \
+    --bind "ctrl-x:execute-silent(tmux kill-pane -t {1})+reload($(printf %q "$0") --list)" <<<"$rows") || exit 0
+
+pane=${selected%%$'\t'*}
+session=$(tmux display-message -p -t "$pane" '#{session_id}') || exit 1
+[[ -n $session ]] || exit 1
+tmux select-window -t "$pane" && tmux select-pane -t "$pane" || exit 1
+if [[ -n ${TMUX:-} ]]; then
+    tmux switch-client -t "$session"
+else
+    exec tmux attach-session -t "$session"
+fi

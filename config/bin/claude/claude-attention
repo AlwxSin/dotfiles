@@ -1,0 +1,33 @@
+#!/bin/sh
+# Usage: claude-attention <body>
+# Flags this Claude session as waiting on the user: sets the tmux pane option
+# @attention (read by claude-sessionizer), then plays a sound and raises a
+# desktop notification unless the session's window has focus.
+# Shared by the `attention` mod and the settings.json Notification hook.
+# Focus walks up from this process, so any descendant of the Claude process works.
+
+body=$(printf '%s' "$1" | tr -s '[:space:]' ' ')
+[ -z "$TMUX_PANE" ] || tmux set -p -t "$TMUX_PANE" @attention "$body"
+
+focused() {
+  w=$(hyprctl activewindow -j 2>/dev/null | jq -r '.pid // empty')
+  [ -n "$w" ] || return 1
+  if [ -n "$TMUX_PANE" ]; then
+    [ "$(tmux display -p -t "$TMUX_PANE" '#{window_active}#{pane_active}')" = 11 ] || return 1
+    pids=$(tmux list-clients -t "$(tmux display -p -t "$TMUX_PANE" '#{session_name}')" -F '#{client_pid}')
+  else
+    pids=$$
+  fi
+  for p in $pids; do
+    while [ -n "$p" ] && [ "$p" -gt 1 ]; do
+      [ "$p" = "$w" ] && return 0
+      p=$(ps -o ppid= -p "$p" | tr -d ' ')
+    done
+  done
+  return 1
+}
+
+focused && exit 0
+# Played directly: most Wayland notification daemons ignore the sound-name hint.
+pw-play /usr/share/sounds/freedesktop/stereo/message.oga >/dev/null 2>&1 &
+exec notify-send 'Claude Code' "$body"

@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Jump to a running Claude Code session: pick its tmux pane, switch to it.
+# Bound to M-a in tmux.conf (inside tmux) and in .zshrc (outside).
+
+if ! command -v fzf &>/dev/null; then
+	echo "fzf is not installed. Please install it first."
+	exit 1
+fi
+
+# Status comes from Claude's own state files, keyed by the pane id they record.
+# Oldest first, so a crashed session's leftover file loses to the live session
+# in the same pane.
+status_map() {
+	jq -rs 'sort_by(.startedAt)[] | select(.kind == "interactive" and .tmux)
+		| [(.tmux | split(".") | last), .status] | @tsv' \
+		"$HOME"/.claude/sessions/*.json 2>/dev/null
+}
+
+# pane_current_command stays "claude" even while a tool runs; the title glyph is
+# a fallback for panes where a child process happens to hold the tty.
+# @attention is set by the attention mod while the session waits on the user;
+# those panes go first.
+list_sessions() {
+tmux list-panes -a -F '#{pane_id}	#{session_name}	#{pane_current_command}	#{@attention}	#{pane_title}' |
+	awk -F'\t' '
+		# colour the status, not the padding: escapes inside %-6s would skew it
+		BEGIN {
+			c["busy"] = "\033[33m"; c["idle"] = "\033[32m"; c["shell"] = "\033[34m"
+			dim = "\033[90m"; cyan = "\033[36m"; red = "\033[31m"; off = "\033[0m"
+		}
+		ARGIND == 1 { st[$1] = $2; next }
+		$3 == "claude" || $5 ~ /^✳/ {
+			s = ($1 in st ? st[$1] : "-")
+			title = $5; sub(/^✳ /, "", title)
+			n++; id[n] = $1; sess[n] = $2; stat[n] = s; ttl[n] = title; att[n] = $4
+			if (length($2) > w) w = length($2)
+		}
+		# session column fits the longest name: a fixed width eats the title on narrow screens
+		END {
+			for (i = 1; i <= n; i++) {
+				line = sprintf("%s\t%s\t%s %s%-6s%s %s%-*s%s %s%s\n", \
+					id[i], sess[i], (att[i] != "" ? "❗" : "  "), (stat[i] in c ? c[stat[i]] : dim), stat[i], off, \
+					cyan, w, sess[i], off, ttl[i], (att[i] != "" ? " " red "— " att[i] off : ""))
+				if (att[i] != "") printf "%s", line; else rest = rest line
+			}
+			printf "%s", rest
+		}
+	' <(status_map) -
+}
+
+# fzf runs reload in $SHELL, so re-enter this script instead of exporting the function
+if [[ $1 == --list ]]; then
+	list_sessions
+	exit 0
+fi
+
+# kill-pane, not kill-window: sibling panes survive, a lone claude pane takes its window along
+selected=$(list_sessions |
+	fzf --ansi --delimiter='\t' --with-nth=3 \
+		--preview 'tmux capture-pane -ep -t {1}' --preview-window=right:60% \
+		--header='enter: jump · ctrl-x: kill' --header-first \
+		--bind "ctrl-x:execute-silent(tmux kill-pane -t {1})+reload($(printf %q "$0") --list)")
+
+[[ -z $selected ]] && exit 0
+
+IFS=$'\t' read -r pane_id session _ <<<"$selected"
+
+# select-pane alone would not change the active window
+tmux select-window -t "$pane_id"
+tmux select-pane -t "$pane_id"
+if [[ -n $TMUX ]]; then
+	tmux switch-client -t "$session"
+else
+	tmux attach-session -t "$session"
+fi

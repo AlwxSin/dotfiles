@@ -1,0 +1,29 @@
+#!/bin/sh
+# Map tmux panes to the Claude session running in them, so tmux-resurrect can
+# restore each pane with `claude --resume <that session>`.
+#
+# no args  -> rebuild the whole map (tmux-resurrect post-save hook)
+# --append -> add this session's pane (Claude SessionStart hook, JSON on stdin)
+out="$HOME/.claude/tmux-panes.tsv"
+# `tmux display -t <gone pane>` yields ":." with status 0, so look the pane up instead
+key() {
+	tmux list-panes -a -F '#{pane_id} #{session_name}:#{window_index}.#{pane_index}' 2>/dev/null |
+		awk -v p="$1" '$1 == p { print $2; exit }'
+}
+
+if [ "$1" = --append ]; then
+	[ -n "$TMUX_PANE" ] || exit 0
+	k=$(key "$TMUX_PANE")
+	[ -n "$k" ] || exit 0
+	printf '%s\t%s\n' "$k" "$(jq -r .session_id)" >> "$out"
+	exit 0
+fi
+
+for f in "$HOME"/.claude/sessions/*.json; do
+	jq -r 'select(.tmux and .kind == "interactive") | [.pid, .tmux, .sessionId] | @tsv' "$f" 2>/dev/null
+done | while IFS="$(printf '\t')" read -r pid pane id; do
+	[ -d "/proc/$pid" ] || continue   # stale state file from a dead session
+	k=$(key "${pane##*.}")
+	[ -n "$k" ] || continue
+	printf '%s\t%s\n' "$k" "$id"
+done > "$out.tmp" && mv "$out.tmp" "$out"

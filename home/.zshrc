@@ -139,6 +139,8 @@ source "$HOME/.config/alwx_shell/env.sh"
 
 ###### KEY BINDINGS
 bindkey -s '^[f' "tmux-sessionizer\n"
+bindkey -s '^[a' "claude-sessionizer\n"
+bindkey -s '^[x' "codex-sessionizer\n"
 # Ctrl+Shift+L (mapped to Ctrl+_ in kitty.conf): tmux's vim-tmux-navigator
 # plugin hijacks plain Ctrl+L for pane navigation, so clear-screen needs its own key
 bindkey '^_' clear-screen
